@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baseball Count Board</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a2e;
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    letter-spacing: 0.3em;
+    margin-bottom: 2rem;
+    color: #e0e0e0;
+    text-transform: uppercase;
+  }
+
+  .board {
+    background: #0f0f23;
+    border: 4px solid #333;
+    border-radius: 20px;
+    padding: 3rem 4rem;
+    box-shadow: 0 0 60px rgba(0,0,0,0.6), inset 0 0 30px rgba(0,0,0,0.4);
+    min-width: 900px;
+  }
+
+  .count-row {
+    display: flex;
+    align-items: center;
+    margin: 2.5rem 0;
+    gap: 3rem;
+  }
+
+  .count-label {
+    font-size: 6rem;
+    font-weight: 700;
+    width: 160px;
+    text-align: right;
+    letter-spacing: 0.1em;
+  }
+
+  .label-b { color: #4ade80; }
+  .label-s { color: #facc15; }
+  .label-o { color: #f87171; }
+
+  .lights {
+    display: flex;
+    gap: 2.4rem;
+    flex: 1;
+  }
+
+  .light {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 4px solid #333;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+
+  .light.ball-off {
+    background: #1a3a1a;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+  }
+  .light.ball-on {
+    background: #22c55e;
+    box-shadow: 0 0 50px #22c55e, 0 0 100px rgba(34,197,94,0.4);
+  }
+
+  .light.strike-off {
+    background: #3a3a1a;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+  }
+  .light.strike-on {
+    background: #eab308;
+    box-shadow: 0 0 50px #eab308, 0 0 100px rgba(234,179,8,0.4);
+  }
+
+  .light.out-off {
+    background: #3a1a1a;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+  }
+  .light.out-on {
+    background: #ef4444;
+    box-shadow: 0 0 50px #ef4444, 0 0 100px rgba(239,68,68,0.4);
+  }
+
+  .controls {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-size: 1.4rem;
+    font-weight: 700;
+    padding: 0.8rem 2rem;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn:active { transform: scale(0.95); }
+
+  .btn-ball {
+    background: #22c55e;
+    color: #000;
+    box-shadow: 0 4px 15px rgba(34,197,94,0.3);
+  }
+  .btn-strike {
+    background: #eab308;
+    color: #000;
+    box-shadow: 0 4px 15px rgba(234,179,8,0.3);
+  }
+  .btn-out {
+    background: #ef4444;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(239,68,68,0.3);
+  }
+  .btn-foul {
+    background: #a855f7;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(168,85,247,0.3);
+  }
+  .btn-reset {
+    background: #555;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(85,85,85,0.3);
+  }
+  .btn-reset-all {
+    background: #333;
+    color: #aaa;
+    font-size: 1.1rem;
+    padding: 0.6rem 1.5rem;
+  }
+
+  .btn-hit {
+    background: #3b82f6;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(59,130,246,0.3);
+  }
+  .btn-double {
+    background: #6366f1;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(99,102,241,0.3);
+  }
+  .btn-triple {
+    background: #8b5cf6;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(139,92,246,0.3);
+  }
+  .btn-hr {
+    background: #ec4899;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(236,72,153,0.3);
+  }
+
+  .controls-label {
+    width: 100%;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: -0.5rem;
+  }
+
+  .inning-display {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    font-size: 2rem;
+    color: #aaa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .inning-num {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #fff;
+    min-width: 60px;
+  }
+
+  .inning-btn {
+    font-size: 1.5rem;
+    background: #333;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .inning-btn:active { transform: scale(0.9); }
+
+  .half {
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0.3rem 0.8rem;
+    border-radius: 6px;
+    background: #333;
+    border: none;
+    color: #fff;
+  }
+
+  .score-section {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .team-score {
+    text-align: center;
+    padding: 0.8rem 1.5rem;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    transition: all 0.2s ease;
+  }
+
+  .team-score.batting {
+    border-color: #f97316;
+    background: rgba(249,115,22,0.1);
+    box-shadow: 0 0 20px rgba(249,115,22,0.15);
+  }
+
+  .team-score.batting .team-name {
+    color: #f97316;
+  }
+
+  .batting-label {
+    font-size: 0.7rem;
+    color: #f97316;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    height: 1rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .team-name {
+    font-size: 1.2rem;
+    color: #aaa;
+    margin-bottom: 0.3rem;
+    cursor: pointer;
+  }
+
+  .score-num {
+    font-size: 4rem;
+    font-weight: 700;
+  }
+
+  .score-controls {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-top: 0.3rem;
+  }
+
+  .score-btn {
+    font-size: 1.2rem;
+    background: #333;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+  }
+  .score-btn:active { transform: scale(0.9); }
+
+  .separator {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #444, transparent);
+    margin: 1.5rem 0;
+  }
+
+  .keyboard-hint {
+    margin-top: 1.5rem;
+    text-align: center;
+    color: #555;
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+
+  kbd {
+    background: #333;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    border: 1px solid #555;
+  }
+
+  /* Runner diamond */
+  .runner-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+    margin: 1.5rem 0;
+  }
+
+  .diamond {
+    position: relative;
+    width: 160px;
+    height: 160px;
+  }
+
+  .base {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    transform: rotate(45deg);
+    border: 3px solid #555;
+    background: #1a1a2e;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .base.on {
+    background: #38bdf8;
+    border-color: #38bdf8;
+    box-shadow: 0 0 20px rgba(56,189,248,0.5);
+  }
+
+  .base-1 { right: 0; top: 50%; transform: rotate(45deg) translateY(-50%); top: calc(50% - 20px); right: -2px; }
+  .base-2 { top: 0; left: 50%; transform: rotate(45deg); left: calc(50% - 20px); top: -2px; }
+  .base-3 { left: 0; top: 50%; transform: rotate(45deg); top: calc(50% - 20px); left: -2px; }
+
+  .home-plate {
+    position: absolute;
+    bottom: -2px;
+    left: calc(50% - 16px);
+    width: 32px;
+    height: 32px;
+    background: #555;
+    clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 50% 100%, 0% 70%);
+  }
+
+  .diamond-lines {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    right: 18px;
+    bottom: 14px;
+    border: 2px solid #333;
+    transform: rotate(45deg);
+  }
+
+  .runner-label {
+    font-size: 1rem;
+    color: #888;
+    text-align: center;
+  }
+
+  .btn-clear-runners {
+    background: #333;
+    color: #aaa;
+    font-size: 0.9rem;
+    padding: 0.4rem 1rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Fullscreen mode */
+  .fullscreen-btn {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    background: #333;
+    color: #aaa;
+    border: none;
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    z-index: 100;
+  }
+
+  @media (max-width: 800px) {
+    .board { min-width: auto; padding: 1.5rem 2rem; }
+    .light { width: 55px; height: 55px; }
+    .count-label { font-size: 2rem; width: 70px; }
+    .btn { font-size: 1.1rem; padding: 0.6rem 1.4rem; }
+    h1 { font-size: 1.5rem; }
+    .score-num { font-size: 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<button class="fullscreen-btn" onclick="window.open('display.html','_blank')">Display Screen</button>
+
+<h1>Admin Panel</h1>
+
+<div class="board">
+  <!-- Score -->
+  <div class="score-section">
+    <div class="team-score" id="awayTeam">
+      <div class="batting-label" id="awayBatLabel"></div>
+      <div class="team-name" id="awayName" onclick="renameTeam('away')">AWAY</div>
+      <div class="score-num" id="awayScore">0</div>
+      <div class="score-controls">
+        <button class="score-btn" onclick="changeScore('away', -1)">-</button>
+        <button class="score-btn" onclick="changeScore('away', 1)">+</button>
+      </div>
+    </div>
+    <div style="font-size:2rem; color:#555; align-self:center;">vs</div>
+    <div class="team-score" id="homeTeam">
+      <div class="batting-label" id="homeBatLabel"></div>
+      <div class="team-name" id="homeName" onclick="renameTeam('home')">HOME</div>
+      <div class="score-num" id="homeScore">0</div>
+      <div class="score-controls">
+        <button class="score-btn" onclick="changeScore('home', -1)">-</button>
+        <button class="score-btn" onclick="changeScore('home', 1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inning -->
+  <div class="inning-display">
+    <button class="inning-btn" onclick="changeInning(-1)">-</button>
+    <span><button class="half" id="halfBtn" onclick="toggleHalf()">&#9650;</button></span>
+    <span class="inning-num" id="inningNum">1</span>
+    <button class="inning-btn" onclick="changeInning(1)">+</button>
+  </div>
+
+  <div class="separator"></div>
+
+  <!-- Ball -->
+  <div class="count-row">
+    <div class="count-label label-b">B</div>
+    <div class="lights" id="ballLights">
+      <div class="light ball-off"></div>
+      <div class="light ball-off"></div>
+      <div class="light ball-off"></div>
+    </div>
+  </div>
+
+  <!-- Strike -->
+  <div class="count-row">
+    <div class="count-label label-s">S</div>
+    <div class="lights" id="strikeLights">
+      <div class="light strike-off"></div>
+      <div class="light strike-off"></div>
+    </div>
+  </div>
+
+  <!-- Out -->
+  <div class="count-row">
+    <div class="count-label label-o">O</div>
+    <div class="lights" id="outLights">
+      <div class="light out-off"></div>
+      <div class="light out-off"></div>
+    </div>
+  </div>
+
+  <div class="separator"></div>
+
+  <!-- Runners -->
+  <div class="runner-section">
+    <div class="runner-label">Runners</div>
+    <div class="diamond">
+      <div class="diamond-lines"></div>
+      <div class="base base-2" id="base2" onclick="toggleRunner(1)"></div>
+      <div class="base base-3" id="base3" onclick="toggleRunner(2)"></div>
+      <div class="base base-1" id="base1" onclick="toggleRunner(0)"></div>
+      <div class="home-plate"></div>
+    </div>
+    <button class="btn-clear-runners" onclick="clearRunners()">Clear</button>
+  </div>
+
+  <div class="separator"></div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="controls-label">Count</div>
+  </div>
+  <div class="controls">
+    <button class="btn btn-ball" onclick="addBall()">Ball</button>
+    <button class="btn btn-strike" onclick="addStrike()">Strike</button>
+    <button class="btn btn-out" onclick="addOut()">Out</button>
+    <button class="btn btn-foul" onclick="addFoul()">Foul</button>
+    <button class="btn btn-reset" onclick="resetCount()">Reset Count</button>
+  </div>
+  <div class="controls">
+    <div class="controls-label">Hit</div>
+  </div>
+  <div class="controls">
+    <button class="btn btn-hit" onclick="hitSingle()">Single</button>
+    <button class="btn btn-double" onclick="hitDouble()">Double</button>
+    <button class="btn btn-triple" onclick="hitTriple()">Triple</button>
+    <button class="btn btn-hr" onclick="hitHomeRun()">Home Run</button>
+  </div>
+  <div class="controls">
+    <button class="btn btn-reset-all" onclick="resetAll()">Reset All</button>
+  </div>
+
+  <div class="keyboard-hint">
+    <kbd>B</kbd> Ball &nbsp; <kbd>S</kbd> Strike &nbsp; <kbd>O</kbd> Out &nbsp; <kbd>F</kbd> Foul &nbsp; <kbd>R</kbd> Reset Count<br>
+    <kbd>1</kbd> Single &nbsp; <kbd>2</kbd> Double &nbsp; <kbd>3</kbd> Triple &nbsp; <kbd>4</kbd> Home Run
+  </div>
+</div>
+
+<script>
+  const channel = new BroadcastChannel('baseball-count');
+  let balls = 0, strikes = 0, outs = 0;
+  let inning = 1, isTop = true;
+  let awayScore = 0, homeScore = 0;
+  let runners = [false, false, false]; // 1B, 2B, 3B
+
+  function broadcast() {
+    const state = {
+      type: 'count-update', balls, strikes, outs, runners,
+      awayScore, homeScore, inning, isTop,
+      awayName: document.getElementById('awayName').textContent,
+      homeName: document.getElementById('homeName').textContent
+    };
+    channel.postMessage(state);
+    localStorage.setItem('baseball-count-state', JSON.stringify(state));
+  }
+
+  function render() {
+    const ballLights = document.querySelectorAll('#ballLights .light');
+    const strikeLights = document.querySelectorAll('#strikeLights .light');
+    const outLights = document.querySelectorAll('#outLights .light');
+
+    ballLights.forEach((el, i) => {
+      el.className = 'light ' + (i < balls ? 'ball-on' : 'ball-off');
+    });
+    strikeLights.forEach((el, i) => {
+      el.className = 'light ' + (i < strikes ? 'strike-on' : 'strike-off');
+    });
+    outLights.forEach((el, i) => {
+      el.className = 'light ' + (i < outs ? 'out-on' : 'out-off');
+    });
+
+    document.getElementById('inningNum').textContent = inning;
+    document.getElementById('halfBtn').innerHTML = isTop ? '&#9650;' : '&#9660;';
+    document.getElementById('awayScore').textContent = awayScore;
+    document.getElementById('homeScore').textContent = homeScore;
+
+    // Batting team highlight
+    const awayBatting = isTop;
+    document.getElementById('awayTeam').className = 'team-score' + (awayBatting ? ' batting' : '');
+    document.getElementById('homeTeam').className = 'team-score' + (!awayBatting ? ' batting' : '');
+    document.getElementById('awayBatLabel').textContent = awayBatting ? '⚾ BATTING' : '';
+    document.getElementById('homeBatLabel').textContent = !awayBatting ? '⚾ BATTING' : '';
+
+    // Runners
+    document.getElementById('base1').className = 'base base-1' + (runners[0] ? ' on' : '');
+    document.getElementById('base2').className = 'base base-2' + (runners[1] ? ' on' : '');
+    document.getElementById('base3').className = 'base base-3' + (runners[2] ? ' on' : '');
+
+    broadcast();
+  }
+
+  function addBall() {
+    balls++;
+    if (balls >= 4) {
+      flash('ball');
+      setTimeout(() => {
+        // Force advance runners on walk
+        if (runners[2] && runners[1] && runners[0]) {
+          // Bases loaded: 3B scores
+          addRunScore();
+        }
+        if (runners[1] && runners[0]) {
+          runners[2] = true;
+        } else {
+          // 3B stays if not forced
+        }
+        if (runners[0]) {
+          runners[1] = true;
+        }
+        runners[0] = true; // Batter to 1B
+        balls = 0; strikes = 0;
+        render();
+      }, 400);
+    }
+    render();
+  }
+
+  function addStrike() {
+    strikes++;
+    if (strikes >= 3) {
+      flash('strike');
+      setTimeout(() => {
+        strikes = 0;
+        balls = 0;
+        outs++;
+        if (outs >= 3) {
+          flash('out');
+          setTimeout(() => { outs = 0; runners = [false, false, false]; switchHalf(); render(); }, 400);
+        }
+        render();
+      }, 400);
+    }
+    render();
+  }
+
+  function addOut() {
+    outs++;
+    balls = 0;
+    strikes = 0;
+    if (outs >= 3) {
+      flash('out');
+      setTimeout(() => { outs = 0; runners = [false, false, false]; switchHalf(); render(); }, 400);
+    }
+    render();
+  }
+
+  function addFoul() {
+    if (strikes < 2) {
+      strikes++;
+    }
+    render();
+  }
+
+  function resetCount() {
+    balls = 0;
+    strikes = 0;
+    render();
+  }
+
+  function resetAll() {
+    balls = 0; strikes = 0; outs = 0;
+    inning = 1; isTop = true;
+    awayScore = 0; homeScore = 0;
+    runners = [false, false, false];
+    render();
+  }
+
+  function addRunScore(n) {
+    n = n || 1;
+    if (isTop) {
+      awayScore += n;
+    } else {
+      homeScore += n;
+    }
+  }
+
+  // Hit functions
+  function hitSingle() {
+    // All runners advance 1 base
+    let scored = 0;
+    if (runners[2]) scored++; // 3B scores
+    runners[2] = runners[1];  // 2B → 3B
+    runners[1] = runners[0];  // 1B → 2B
+    runners[0] = true;        // Batter → 1B
+    if (scored) addRunScore(scored);
+    balls = 0; strikes = 0;
+    flash('ball');
+    render();
+  }
+
+  function hitDouble() {
+    // All runners advance 2 bases
+    let scored = 0;
+    if (runners[2]) scored++; // 3B scores
+    if (runners[1]) scored++; // 2B scores
+    runners[2] = runners[0]; // 1B → 3B
+    runners[1] = true;       // Batter → 2B
+    runners[0] = false;
+    if (scored) addRunScore(scored);
+    balls = 0; strikes = 0;
+    flash('ball');
+    render();
+  }
+
+  function hitTriple() {
+    // All runners score, batter to 3B
+    let scored = 0;
+    if (runners[0]) scored++;
+    if (runners[1]) scored++;
+    if (runners[2]) scored++;
+    runners[0] = false;
+    runners[1] = false;
+    runners[2] = true; // Batter → 3B
+    if (scored) addRunScore(scored);
+    balls = 0; strikes = 0;
+    flash('ball');
+    render();
+  }
+
+  function hitHomeRun() {
+    // All runners + batter score
+    let scored = 1; // Batter scores
+    if (runners[0]) scored++;
+    if (runners[1]) scored++;
+    if (runners[2]) scored++;
+    runners[0] = false;
+    runners[1] = false;
+    runners[2] = false;
+    addRunScore(scored);
+    balls = 0; strikes = 0;
+    flash('ball');
+    render();
+  }
+
+  function toggleRunner(base) {
+    runners[base] = !runners[base];
+    render();
+  }
+
+  function clearRunners() {
+    runners = [false, false, false];
+    render();
+  }
+
+  function switchHalf() {
+    if (isTop) {
+      isTop = false;
+    } else {
+      isTop = true;
+      inning++;
+    }
+  }
+
+  function changeInning(d) {
+    inning = Math.max(1, inning + d);
+    render();
+  }
+
+  function toggleHalf() {
+    isTop = !isTop;
+    render();
+  }
+
+  function changeScore(team, d) {
+    if (team === 'away') {
+      awayScore = Math.max(0, awayScore + d);
+    } else {
+      homeScore = Math.max(0, homeScore + d);
+    }
+    render();
+  }
+
+  function renameTeam(team) {
+    const el = document.getElementById(team === 'away' ? 'awayName' : 'homeName');
+    const name = prompt('Team name:', el.textContent);
+    if (name !== null && name.trim()) {
+      el.textContent = name.trim().toUpperCase();
+      render();
+    }
+  }
+
+  function flash(type) {
+    document.body.style.transition = 'background 0.15s';
+    const colors = { ball: '#0a2e0a', strike: '#2e2e0a', out: '#2e0a0a' };
+    document.body.style.background = colors[type] || '#1a1a2e';
+    setTimeout(() => { document.body.style.background = '#1a1a2e'; }, 200);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    if (e.target.tagName === 'INPUT') return;
+    switch (key) {
+      case 'b': addBall(); break;
+      case 's': addStrike(); break;
+      case 'o': addOut(); break;
+      case 'f': addFoul(); break;
+      case 'r': resetCount(); break;
+      case '1': hitSingle(); break;
+      case '2': hitDouble(); break;
+      case '3': hitTriple(); break;
+      case '4': hitHomeRun(); break;
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>

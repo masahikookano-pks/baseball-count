@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSO Display</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a1a;
+    color: #fff;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    width: 100vw;
+    height: 100vh;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: 60px;
+    padding: 40px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+  }
+
+  .count-row {
+    display: flex;
+    align-items: center;
+    gap: 60px;
+  }
+
+  .count-label {
+    font-size: 220px;
+    font-weight: 700;
+    width: 250px;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  .label-b { color: #4ade80; }
+  .label-s { color: #facc15; }
+  .label-o { color: #f87171; }
+
+  .lights {
+    display: flex;
+    gap: 50px;
+  }
+
+  .light {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    border: 8px solid #333;
+    transition: all 0.15s ease;
+  }
+
+  .light.ball-off {
+    background: #0d1f0d;
+    box-shadow: inset 0 0 50px rgba(0,0,0,0.6);
+  }
+  .light.ball-on {
+    background: #22c55e;
+    box-shadow: 0 0 80px #22c55e, 0 0 180px rgba(34,197,94,0.5);
+  }
+
+  .light.strike-off {
+    background: #1f1f0d;
+    box-shadow: inset 0 0 50px rgba(0,0,0,0.6);
+  }
+  .light.strike-on {
+    background: #eab308;
+    box-shadow: 0 0 80px #eab308, 0 0 180px rgba(234,179,8,0.5);
+  }
+
+  .light.out-off {
+    background: #1f0d0d;
+    box-shadow: inset 0 0 50px rgba(0,0,0,0.6);
+  }
+  .light.out-on {
+    background: #ef4444;
+    box-shadow: 0 0 80px #ef4444, 0 0 180px rgba(239,68,68,0.5);
+  }
+
+  /* Info panel (score + diamond) */
+  .info-panel {
+    position: fixed;
+    bottom: 2vmin;
+    right: 2vmin;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+  }
+
+  .score-board {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(15,15,35,0.85);
+    border: 2px solid #333;
+    border-radius: 12px;
+    padding: 8px 18px;
+  }
+
+  .score-team {
+    text-align: center;
+    min-width: 60px;
+  }
+
+  .score-team.batting .score-team-name {
+    color: #f97316;
+  }
+
+  .score-team-name {
+    font-size: 0.7rem;
+    color: #888;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .score-team-num {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.1;
+  }
+
+  .score-sep {
+    font-size: 1.2rem;
+    color: #555;
+    padding: 0 2px;
+  }
+
+  .score-inning {
+    font-size: 0.65rem;
+    color: #666;
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  /* Runner diamond */
+  .runner-diamond {
+    width: 140px;
+    height: 140px;
+    position: relative;
+  }
+
+  .runner-diamond .diamond-lines {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    right: 18px;
+    bottom: 12px;
+    border: 2px solid #333;
+    transform: rotate(45deg);
+  }
+
+  .runner-diamond .base {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    transform: rotate(45deg);
+    border: 3px solid #555;
+    background: #111;
+    transition: all 0.2s ease;
+  }
+
+  .runner-diamond .base.on {
+    background: #38bdf8;
+    border-color: #38bdf8;
+    box-shadow: 0 0 25px rgba(56,189,248,0.6);
+  }
+
+  .runner-diamond .base-1 { right: -2px; top: calc(50% - 17px); }
+  .runner-diamond .base-2 { top: -2px; left: calc(50% - 17px); }
+  .runner-diamond .base-3 { left: -2px; top: calc(50% - 17px); }
+
+  .runner-diamond .home-plate {
+    position: absolute;
+    bottom: -2px;
+    left: calc(50% - 14px);
+    width: 28px;
+    height: 28px;
+    background: #444;
+    clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 50% 100%, 0% 70%);
+  }
+
+  .status {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    font-size: 0.8rem;
+    color: #333;
+  }
+  .status.connected { color: #22c55e; }
+</style>
+</head>
+<body ondblclick="toggleFullscreen()">
+
+<div class="board" id="board">
+  <div class="count-row">
+    <div class="count-label label-b">B</div>
+    <div class="lights" id="ballLights">
+      <div class="light ball-off"></div>
+      <div class="light ball-off"></div>
+      <div class="light ball-off"></div>
+    </div>
+  </div>
+
+  <div class="count-row">
+    <div class="count-label label-s">S</div>
+    <div class="lights" id="strikeLights">
+      <div class="light strike-off"></div>
+      <div class="light strike-off"></div>
+    </div>
+  </div>
+
+  <div class="count-row">
+    <div class="count-label label-o">O</div>
+    <div class="lights" id="outLights">
+      <div class="light out-off"></div>
+      <div class="light out-off"></div>
+    </div>
+  </div>
+</div>
+
+<div class="info-panel">
+  <div class="score-board">
+    <div class="score-team" id="dAwayTeam">
+      <div class="score-team-name" id="dAwayName">AWAY</div>
+      <div class="score-team-num" id="dAwayScore">0</div>
+    </div>
+    <div class="score-sep">-</div>
+    <div class="score-team" id="dHomeTeam">
+      <div class="score-team-name" id="dHomeName">HOME</div>
+      <div class="score-team-num" id="dHomeScore">0</div>
+    </div>
+  </div>
+  <div class="score-inning" id="dInning"></div>
+  <div class="runner-diamond">
+    <div class="diamond-lines"></div>
+    <div class="base base-2" id="rBase2"></div>
+    <div class="base base-3" id="rBase3"></div>
+    <div class="base base-1" id="rBase1"></div>
+    <div class="home-plate"></div>
+  </div>
+</div>
+
+<div class="status" id="status">Waiting...</div>
+
+<script>
+  const channel = new BroadcastChannel('baseball-count');
+  const statusEl = document.getElementById('status');
+  const board = document.getElementById('board');
+
+  function autoScale() {
+    board.style.transform = 'none';
+    const bw = board.scrollWidth;
+    const bh = board.scrollHeight;
+    const scaleX = window.innerWidth / bw;
+    const scaleY = window.innerHeight / bh;
+    const scale = Math.min(scaleX, scaleY) * 0.95;
+    const tx = (window.innerWidth - bw * scale) / 2;
+    const ty = (window.innerHeight - bh * scale) / 2;
+    board.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  }
+
+  window.addEventListener('resize', autoScale);
+  autoScale();
+
+  function render(data) {
+    const { balls, strikes, outs, runners } = data;
+
+    document.querySelectorAll('#ballLights .light').forEach((el, i) => {
+      el.className = 'light ' + (i < balls ? 'ball-on' : 'ball-off');
+    });
+    document.querySelectorAll('#strikeLights .light').forEach((el, i) => {
+      el.className = 'light ' + (i < strikes ? 'strike-on' : 'strike-off');
+    });
+    document.querySelectorAll('#outLights .light').forEach((el, i) => {
+      el.className = 'light ' + (i < outs ? 'out-on' : 'out-off');
+    });
+
+    // Runners
+    if (runners) {
+      document.getElementById('rBase1').className = 'base base-1' + (runners[0] ? ' on' : '');
+      document.getElementById('rBase2').className = 'base base-2' + (runners[1] ? ' on' : '');
+      document.getElementById('rBase3').className = 'base base-3' + (runners[2] ? ' on' : '');
+    }
+
+    // Score
+    if (data.awayScore !== undefined) {
+      document.getElementById('dAwayScore').textContent = data.awayScore;
+      document.getElementById('dHomeScore').textContent = data.homeScore;
+    }
+    if (data.awayName) {
+      document.getElementById('dAwayName').textContent = data.awayName;
+      document.getElementById('dHomeName').textContent = data.homeName;
+    }
+    if (data.inning !== undefined) {
+      const half = data.isTop ? '\u25B2' : '\u25BC';
+      document.getElementById('dInning').textContent = half + ' ' + data.inning;
+      document.getElementById('dAwayTeam').className = 'score-team' + (data.isTop ? ' batting' : '');
+      document.getElementById('dHomeTeam').className = 'score-team' + (!data.isTop ? ' batting' : '');
+    }
+
+    statusEl.textContent = 'Connected';
+    statusEl.className = 'status connected';
+  }
+
+  channel.onmessage = (e) => {
+    if (e.data.type === 'count-update') {
+      render(e.data);
+    }
+  };
+
+  // Load last state from localStorage
+  try {
+    const saved = JSON.parse(localStorage.getItem('baseball-count-state'));
+    if (saved) render(saved);
+  } catch {}
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  }
+</script>
+</body>
+</html>
